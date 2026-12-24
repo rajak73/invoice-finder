@@ -1,0 +1,39 @@
+# Invoice finder
+
+Finds invoices that never reached a customer's payment website, or got stuck there. Made for small service firms, such as cleaning, heating and plumbing, whose big customers each use a different site.
+
+> **Tested only on made-up invoices.** Check each one on the customer's site before you send it again.
+
+Status: first version, 24 December 2026.
+
+## Use it
+
+Open `dist/invoice-finder.html` in a browser. Paste your unpaid invoices, then the invoice list from each customer's site. It needs no server and no account. What you paste stays in that browser and is gone when you close the page.
+
+## What it finds
+
+- Invoices that aren't on the site, were started but not sent, or were rejected or cancelled.
+- Invoices typed with a wrong number or a wrong amount.
+- Invoices sent twice, paid in part, past their due date, or waiting over 10 days for approval.
+
+It puts the largest amounts first and drafts a message to the customer for most of them.
+
+## What it does not do
+
+- It does not sign in to any site, or send anything. You copy the list yourself.
+- It doesn't call an invoice missing when that customer's list isn't pasted, or when the list starts after the invoice date.
+- When two entries fit one invoice, it asks you to look and does not guess.
+- It reads US dollars and US dates only.
+
+## How well it finds mistakes
+
+`npm run simulate` makes up 600 firms with 80 invoices each and plants mistakes in them. At least 99.5% of each kind of planted mistake was flagged. At most 0.14% of good invoices were flagged by mistake. Real lists will be messier, so expect worse.
+
+## Before a customer relies on it
+
+- Try it on real exports from three firms and the sites they use most.
+- Add the status words those sites use. An unknown word is shown for a check by hand.
+
+## Work on it
+
+`npm test` runs 23 checks. `npm run build` makes the single page again. There are no dependencies.
