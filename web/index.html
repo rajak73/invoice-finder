@@ -9,7 +9,7 @@
 <body>
 <header>
   <h1>Which invoices will never get paid unless you act?</h1>
-  <p>Compares your own invoices with the list on each customer's payment website. Nothing you paste leaves this browser, and it is gone when you close the page.</p>
+  <p>Compares your own invoices with the list on each customer's payment website. Nothing leaves this browser.</p>
   <p class="early"><strong>Early version.</strong> Tested only on made-up invoices. Check each one on the customer's site before you send it again.</p>
 </header>
 <main>
@@ -18,26 +18,31 @@
       <h2 id="h-t">Needs work, <span id="date"></span></h2>
       <p id="example" class="note" style="margin:0 0 12px">This is an example with a made-up firm. <button class="quiet" id="new" style="color:var(--accent);text-decoration:underline">Start with your own</button></p>
       <ul class="count" id="count"></ul>
+      <div id="moved"></div>
       <ul class="jobs" id="jobs"></ul>
-      <div class="row"><button id="copy-week">Copy this list</button></div>
+      <div class="row"><button id="copy-week">Copy this list</button><button id="keep">Remember this week</button></div>
+      <p class="note" id="r-keep" role="status"></p>
     </section>
     <section aria-labelledby="h-x" id="extra-box"><h2 id="h-x">On a site, but not in your list</h2><div id="extra"></div></section>
     <section aria-labelledby="h-r"><h2 id="h-r">The rest</h2><div class="scroll"><table><thead><tr><th scope="col">Invoice</th><th scope="col">Amount</th><th scope="col">Where it stands</th></tr></thead><tbody id="rest"></tbody></table></div></section>
   </div>
   <div class="stack">
     <section aria-labelledby="h-a"><h2 id="h-a">1. Your unpaid invoices</h2>
-      <label>Paste from your accounting program or a spreadsheet<textarea id="t-mine" spellcheck="false" placeholder="Invoice, Customer, Date, Amount, Work order, Terms"></textarea></label>
-      <p class="note">The first line names the columns. Invoice, customer, date and amount are needed. Dates are month/day/year. Without terms, 30 days is used.</p>
+      <label>Paste from your accounting program, or choose a file<textarea id="t-mine" spellcheck="false" placeholder="Invoice, Customer, Date, Amount, Work order, Terms"></textarea></label>
+      <div class="row" style="margin-top:10px"><button data-pick="mine">Choose a file</button></div><input type="file" id="f-mine" accept=".xlsx,.csv,.tsv,.txt" hidden>
+      <p class="note">Excel and CSV files work. The first line names the columns. Invoice, customer, date and amount are needed. Dates are month/day/year. Without terms, 30 days is used.</p>
       <div id="r-mine" role="status"></div>
     </section>
     <section aria-labelledby="h-p"><h2 id="h-p">2. The list from each customer's site</h2>
       <div class="fields" style="grid-template-columns:minmax(0,1fr)">
         <label>Customer<select id="p-customer"></select></label>
-        <label>Paste that site's invoice list<textarea id="t-portal" spellcheck="false" placeholder="Invoice Number, Status, Amount, Date, Reason"></textarea></label>
+        <label>Paste that site's invoice list, or choose a file<textarea id="t-portal" spellcheck="false" placeholder="Invoice Number, Status, Amount, Date, Reason"></textarea></label>
       </div>
+      <div class="row" style="margin-top:10px"><button data-pick="portal">Choose a file</button></div><input type="file" id="f-portal" accept=".xlsx,.csv,.tsv,.txt" hidden>
       <p class="note">Invoice and status are needed. With amount and date it can find much more. Copy a period that starts before your oldest unpaid invoice.</p>
       <div id="r-portal" role="status"></div>
     </section>
+    <section aria-labelledby="h-k"><h2 id="h-k">What this browser remembers</h2><p class="note" style="margin:0 0 12px">The lists you add are gone when you close the page. "Remember this week" keeps each invoice's number, customer, amount and problem in this browser, so that next week it can show what changed. The meanings you give to status words are kept too.</p><div id="words"></div><div class="row"><button class="quiet" id="erase">Forget everything</button></div></section>
   </div>
 </main>
 <dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h"></h2><textarea aria-label="Text to copy"></textarea><div class="row" style="margin-top:12px"><button class="main" id="dlg-copy">Copy</button><button data-close>Close</button></div></dialog>
