@@ -39,6 +39,7 @@ export function cents(v) {
 export function day(v) {
   const s = String(v ?? '').trim().replace(/[T ]\d{1,2}:.*$/, '');
   let y, m, d, x;
+  if (/^\d{5}(\.\d+)?$/.test(s)) { const n = Math.floor(Number(s)); return n >= 36526 && n < 73051 ? new Date((n - 25569) * DAY).toISOString().slice(0, 10) : null; } // a date cell from Excel
   if ((x = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s))) [, y, m, d] = x;
   else if ((x = /^(\d{1,2})[/-](\d{1,2})[/-](\d{2}|\d{4})$/.exec(s))) { [, m, d, y] = x; if (y.length === 2) y = `20${y}`; }
   else return null;
@@ -267,3 +268,7 @@ export function weekly({ results, extra }, today) {
   return [`Invoices, ${usDay(today)}: ${list.length} need${list.length === 1 ? 's' : ''} work, ${money(stuck(results))} held up`, '', ...list.map((r, i) => `${i + 1}. ${r.number}, ${r.customer}, ${money(r.amount)}. ${KINDS[r.kind].tag}. ${KINDS[r.kind].next}`),
     ...(extra.length ? ['', `On a site but not in your list: ${extra.map((e) => e.number).join(', ')}`] : [])].join('\n');
 }
+
+const KNOWN = new Set(Object.values(NAMES).flat());
+export const keepsColumn = (h) => KNOWN.has(clean(String(h ?? '')));
+export const headerScore = (row) => new Set(row.map((c) => clean(String(c ?? ''))).filter((c) => KNOWN.has(c))).size;
