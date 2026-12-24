@@ -4,17 +4,23 @@ Finds invoices that never reached a customer's payment website, or got stuck the
 
 > **Tested only on made-up invoices.** Check each one on the customer's site before you send it again.
 
-Status: first version, 24 December 2026.
+Status: second version, 24 December 2026.
 
 ## Use it
 
-Open `dist/invoice-finder.html` in a browser. Paste your unpaid invoices, then the invoice list from each customer's site. It needs no server and no account. What you paste stays in that browser and is gone when you close the page.
+Open `dist/invoice-finder.html` in a browser. Add your unpaid invoices, then the invoice list from each customer's site. Each can be an Excel file, a CSV file or a paste. It needs no server and no account.
+
+Press "Remember this week" at the end. Next week it shows what was fixed, what is new, and how long the rest has been stuck.
+
+The lists themselves are gone when you close the page. The remembered part (invoice number, customer, amount and problem) stays in that browser until you press "Forget everything".
 
 ## What it finds
 
 - Invoices that aren't on the site, were started but not sent, or were rejected or cancelled.
 - Invoices typed with a wrong number or a wrong amount.
 - Invoices sent twice, paid in part, past their due date, or waiting over 10 days for approval.
+
+When a site uses a status word the tool doesn't know, you can tell it once what the word means for that customer.
 
 It puts the largest amounts first and drafts a message to the customer for most of them.
 
@@ -32,8 +38,8 @@ It puts the largest amounts first and drafts a message to the customer for most 
 ## Before a customer relies on it
 
 - Try it on real exports from three firms and the sites they use most.
-- Add the status words those sites use. An unknown word is shown for a check by hand.
+- Add the status words that several firms had to teach it.
 
 ## Work on it
 
-`npm test` runs 23 checks. `npm run build` makes the single page again. There are no dependencies.
+`npm test` runs 31 checks. `npm run build` makes the single page again. There are no dependencies.
