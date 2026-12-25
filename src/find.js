@@ -55,7 +55,8 @@ const NAMES = {
   date: ['invoice date', 'date', 'submitted', 'submitted date', 'date submitted', 'created', 'created date', 'received', 'received date'],
   amount: ['amount', 'invoice amount', 'total', 'invoice total', 'total amount', 'open balance', 'balance'],
   order: ['po', 'po number', 'po no', 'po #', 'purchase order', 'work order', 'work order number', 'wo', 'wo number', 'wo #', 'tracking number', 'job', 'job number'],
-  terms: ['terms', 'net days', 'payment terms'],
+  terms: ['terms', 'term', 'net days', 'payment terms'],
+  due: ['due date', 'due', 'due on', 'date due'],
   status: ['status', 'invoice status', 'state', 'payment status'],
   reason: ['reason', 'rejection reason', 'reject reason', 'comment', 'comments', 'notes', 'note'],
 };
@@ -70,19 +71,36 @@ function columns(head, wanted) {
   return at;
 }
 
-function readList(text, { wanted, needed, build }) {
+// A total line has no invoice number, and says "Total for Acme" or, once other columns are left out, holds only amounts.
+// "Total Cleaning" is a customer, not a total.
+const TOTAL = /^((grand|sub) ?)?totals?( for .*)?:?$/i;
+const isTotal = (r) => r.some((c) => TOTAL.test(c)) || r.filter(Boolean).every((c) => cents(c) !== null);
+// A line with one cell of words, such as the customer above its invoices in a grouped report.
+const labelOf = (r) => {
+  const full = r.filter(Boolean);
+  return full.length === 1 && /\p{L}/u.test(full[0]) && !TOTAL.test(full[0]) ? full[0] : '';
+};
+
+/** label: a column that a grouped report gives on a line of its own, above the rows it belongs to. */
+function readList(text, { wanted, needed, label, build }) {
   const { rows, unclosed } = splitRows(text);
   if (!rows.length) return { items: [], bad: [], error: 'Nothing to read yet.' };
   if (unclosed) return { items: [], bad: [], error: 'A quote mark is opened and never closed, so the rows can\'t be told apart.' };
-  const at = columns(rows[0], wanted);
-  const missing = needed.filter((k) => at[k] === undefined);
-  if (missing.length) return { items: [], bad: [], error: `The first line must name the columns. Missing: ${missing.join(', ')}.` };
-  if (rows.length - 1 > MAX_ROWS) return { items: [], bad: [], error: `That is more than ${MAX_ROWS} rows. Paste a shorter period.` };
-  const items = [], bad = [];
-  rows.slice(1).forEach((r, i) => {
-    const get = (k) => (at[k] === undefined ? '' : r[at[k]] ?? '');
+  // Reports often start with a title, so the column names may be a few lines down.
+  const fits = (r) => { const at = columns(r, wanted); return needed.every((k) => k === label || at[k] !== undefined); };
+  const top = Math.max(0, rows.slice(0, 30).findIndex(fits));
+  const at = columns(rows[top], wanted); const body = rows.slice(top + 1);
+  const grouped = label && at[label] === undefined && body.some(labelOf);
+  const missing = needed.filter((k) => at[k] === undefined && !(k === label && grouped));
+  if (missing.length) return { items: [], bad: [], error: `A line near the top must name the columns. Missing: ${missing.join(', ')}.` };
+  if (body.length > MAX_ROWS) return { items: [], bad: [], error: `That is more than ${MAX_ROWS} rows. Paste a shorter period.` };
+  const items = [], bad = []; let group = '';
+  body.forEach((r, i) => {
+    const row = top + i + 2; const get = (k) => (at[k] === undefined ? '' : r[at[k]] ?? '') || (k === label ? group : '');
+    if (grouped && labelOf(r)) { group = labelOf(r); return; }
+    if (!get('number') && isTotal(r)) return;
     const out = build(get);
-    if (typeof out === 'string') bad.push({ row: i + 2, why: out, text: r.join(' | ').slice(0, 120) }); else items.push({ ...out, row: i + 2 });
+    if (typeof out === 'string') bad.push({ row, why: out, text: r.join(' | ').slice(0, 120) }); else items.push({ ...out, row });
   });
   return { items, bad, error: '' };
 }
@@ -90,7 +108,7 @@ function readList(text, { wanted, needed, build }) {
 const termDays = (v) => { const s = String(v).trim(); if (/^(due )?(on|upon) receipt$/i.test(s)) return 0; const x = /(\d{1,3})\s*(days?)?$/i.exec(s); return x ? Number(x[1]) : null; };
 
 export const readMine = (text, defaultTerms = 30) => readList(text, {
-  wanted: ['number', 'customer', 'date', 'amount', 'order', 'terms'], needed: ['number', 'customer', 'date', 'amount'],
+  wanted: ['number', 'customer', 'date', 'amount', 'order', 'terms', 'due'], needed: ['number', 'customer', 'date', 'amount'], label: 'customer',
   build(get) {
     const number = get('number'), customer = get('customer'), date = day(get('date')), amount = cents(get('amount'));
     if (!number) return 'no invoice number'; if (!customer) return 'no customer';
@@ -98,7 +116,9 @@ export const readMine = (text, defaultTerms = 30) => readList(text, {
     if (amount <= 0) return 'credit or zero, not chased';
     const t = termDays(get('terms'));
     if (get('terms') && t === null) return 'terms not understood';
-    return { number, customer, date, amount, order: get('order'), terms: t ?? defaultTerms };
+    const due = get('due') ? day(get('due')) : null;
+    if (get('due') && !due) return 'due date not understood'; if (due && due < date) return 'due date before the invoice date';
+    return { number, customer, date, amount, order: get('order'), terms: t ?? defaultTerms, due };
   },
 });
 
@@ -157,7 +177,8 @@ export function check({ mine, portals, today, slowDays = 10 }) {
 
   mine.forEach((m, i) => {
     const list = lists.get(customerKey(m.customer));
-    const base = { ...m, due: addDays(m.date, m.terms), late: Math.max(0, daysBetween(addDays(m.date, m.terms), today)) };
+    const due = m.due ?? addDays(m.date, m.terms); // a due date in the list wins over the terms
+    const base = { ...m, due, late: Math.max(0, daysBetween(due, today)) };
     if (count.get(`${customerKey(m.customer)}|${key(m.number)}`) > 1) { results[i] = { ...base, kind: 'sameNumber', portal: null }; if (list) list.rows.forEach((r, j) => key(r.number) === key(m.number) && list.used.add(j)); return; }
     if (!list) { results[i] = { ...base, kind: 'notChecked', portal: null }; return; }
     const hits = list.rows.map((r, j) => [r, j]).filter(([r]) => key(r.number) === key(m.number));
@@ -267,6 +288,16 @@ export function weekly({ results, extra }, today) {
   if (!list.length) return `Invoices, ${usDay(today)}: nothing needs you.`;
   return [`Invoices, ${usDay(today)}: ${list.length} need${list.length === 1 ? 's' : ''} work, ${money(stuck(results))} held up`, '', ...list.map((r, i) => `${i + 1}. ${r.number}, ${r.customer}, ${money(r.amount)}. ${KINDS[r.kind].tag}. ${KINDS[r.kind].next}`),
     ...(extra.length ? ['', `On a site but not in your list: ${extra.map((e) => e.number).join(', ')}`] : [])].join('\n');
+}
+
+// A cell that starts like a formula is made plain text, so that a name in the list can't run anything in a spreadsheet.
+const cell = (v) => { const s = String(v ?? '').replace(/^[=+\-@\t]/, "'$&"); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+/** The work list for a spreadsheet. stuckFor(r) gives the days an invoice has been stuck, when known. */
+export function toCsv(results, stuckFor = () => '') {
+  const head = ['Invoice', 'Customer', 'Amount', 'Due', 'Problem', 'What to do', 'Days stuck'];
+  const rows = todo(results).map((r) => [r.number, r.customer, (r.amount / 100).toFixed(2), usDay(r.due),
+    KINDS[r.kind].tag, KINDS[r.kind].next, stuckFor(r)]);
+  return [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
 }
 
 const KNOWN = new Set(Object.values(NAMES).flat());
