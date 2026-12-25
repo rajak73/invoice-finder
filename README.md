@@ -8,9 +8,9 @@ Status: second version, 24 December 2026.
 
 ## Use it
 
-Open `dist/invoice-finder.html` in a browser. Add your unpaid invoices, then the invoice list from each customer's site. Each can be an Excel file, a CSV file or a paste. It needs no server and no account.
+Open `dist/invoice-finder.html` in a browser. Add your unpaid invoices, then the invoice list from each customer's site. Each can be an Excel file, a CSV file or a paste, and a report grouped by customer works too. A due date or terms column is used when there is one, otherwise 30 days. It needs no server and no account.
 
-Press "Remember this week" at the end. Next week it shows what was fixed, what is new, and how long the rest has been stuck.
+Press "Copy this list" for an email, or "Save as CSV" for a spreadsheet. Press "Remember this week" at the end. Next week it shows what was fixed, what is new, and how long the rest has been stuck.
 
 The lists themselves are gone when you close the page. The remembered part (invoice number, customer, amount and problem) stays in that browser until you press "Forget everything".
 
@@ -42,4 +42,4 @@ It puts the largest amounts first and drafts a message to the customer for most 
 
 ## Work on it
 
-`npm test` runs 31 checks. `npm run build` makes the single page again. There are no dependencies.
+`npm test` runs 35 checks. `npm run build` makes the single page again. There are no dependencies.

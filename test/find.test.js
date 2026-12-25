@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitRows, cents, day, key, nearly, statusOf, readMine, readPortal, check, todo, stuck, message, weekly, KINDS } from '../src/find.js';
+import { splitRows, cents, day, key, nearly, statusOf, readMine, readPortal, check, todo, stuck, message, weekly, toCsv, KINDS } from '../src/find.js';
 
 const today = '2026-12-24';
 const run = (mine, portal, extra = {}) => {
@@ -103,4 +103,26 @@ test('every kind has words, and messages carry the facts', () => {
   const r = run('1,Acme,12/1/2026,1234.5,PO 9,', `${old}\n1,Rejected,1234.5,12/2/2026,,Missing photos`);
   assert.match(message(r.results[0]), /Missing photos[\s\S]*\$1,234\.50[\s\S]*PO 9/);
   assert.equal(message({ kind: 'fine' }), ''); for (const k of Object.values(KINDS)) assert.ok(k.tag && k.say && k.tone);
+});
+test('a due date in the list wins over the terms, and a "Term" column is read', () => {
+  const m = readMine('Num,Customer,Date,Term,Due Date,Amount\n2044,Acme,11/2/2026,Net 60,1/1/2027,"2,415.50"\n2045,Acme,11/2/2026,Net 30,,100');
+  assert.deepEqual(m.bad, []); assert.deepEqual(m.items.map((x) => [x.terms, x.due]), [[60, '2027-01-01'], [30, null]]);
+  const r = check({ mine: m.items, portals: { Acme: readPortal('Invoice,Status\n2044,Approved\n2045,Approved').items }, today });
+  assert.deepEqual(r.results.map((x) => [x.kind, x.due]), [['fine', '2027-01-01'], ['overdue', '2026-12-02']]);
+  assert.deepEqual(readMine('Invoice,Customer,Date,Amount,Due\n1,A,12/1/2026,10,11/1/2026').bad.map((b) => b.why), ['due date before the invoice date']);
+});
+test('reads a report grouped by customer, under a title, and skips its totals', () => {
+  const m = readMine(['Acme Cleaning LLC', 'Open Invoices', ',Date,Num,Term,Due Date,Open Balance', 'Northside Grocers', ',11/02/2026,2044,Net 60,01/01/2027,"2,415.50"',
+    'Total for Northside Grocers,,,,,"2,415.50"', 'Total Cleaning Co', ',12/01/2026,2050,Net 30,,100', ',,,,,"2,515.50"', 'TOTAL,,,,,"2,515.50"'].join('\n'));
+  assert.equal(m.error, ''); assert.deepEqual(m.bad, []);
+  assert.deepEqual(m.items.map((x) => [x.customer, x.number, x.amount, x.row]), [['Northside Grocers', '2044', 241550, 5], ['Total Cleaning Co', '2050', 10000, 8]]);
+  assert.equal(readMine('Invoice,Customer,Date,Amount\n1,Total,12/1/2026,10').items[0].customer, 'Total');
+  assert.match(readMine('Invoice,Date,Amount\n1,12/1/2026,10').error, /Missing: customer/);
+});
+test('the work list saves as CSV, with formulas made harmless', () => {
+  const r = run('1,Acme,12/1/2026,100,,\n@SUM(A1),Acme,12/1/2026,50,,\n3,Acme,12/1/2026,70,,', `${old}\n3,Paid,70,12/2/2026,,`);
+  const csv = toCsv(r.results, (x) => (x.number === '1' ? 7 : '')).split('\r\n');
+  assert.equal(csv[0], 'Invoice,Customer,Amount,Due,Problem,What to do,Days stuck');
+  assert.equal(csv[1], '1,Acme,100.00,12/31/2026,Not on the site,"Submit it, then keep the confirmation.",7');
+  assert.match(csv[2], /^'@SUM\(A1\),Acme,50\.00,/); assert.equal(csv.length, 3);
 });
