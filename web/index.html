@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
 <title>Invoice finder</title>
 <style>/*STYLE*/</style>
 </head>
@@ -20,7 +21,7 @@
       <ul class="count" id="count"></ul>
       <div id="moved"></div>
       <ul class="jobs" id="jobs"></ul>
-      <div class="row"><button id="copy-week">Copy this list</button><button id="keep">Remember this week</button></div>
+      <div class="row"><button id="copy-week">Copy this list</button><button id="save-csv">Save as CSV</button><button id="keep">Remember this week</button></div>
       <p class="note" id="r-keep" role="status"></p>
     </section>
     <section aria-labelledby="h-x" id="extra-box"><h2 id="h-x">On a site, but not in your list</h2><div id="extra"></div></section>
@@ -28,9 +29,9 @@
   </div>
   <div class="stack">
     <section aria-labelledby="h-a"><h2 id="h-a">1. Your unpaid invoices</h2>
-      <label>Paste from your accounting program, or choose a file<textarea id="t-mine" spellcheck="false" placeholder="Invoice, Customer, Date, Amount, Work order, Terms"></textarea></label>
+      <label>Paste from your accounting program, or choose a file<textarea id="t-mine" spellcheck="false" placeholder="Invoice, Customer, Date, Amount, Work order, Terms, Due date"></textarea></label>
       <div class="row" style="margin-top:10px"><button data-pick="mine">Choose a file</button></div><input type="file" id="f-mine" accept=".xlsx,.csv,.tsv,.txt" hidden>
-      <p class="note">Excel and CSV files work. The first line names the columns. Invoice, customer, date and amount are needed. Dates are month/day/year. Without terms, 30 days is used.</p>
+      <p class="note">Excel and CSV files work. A line near the top names the columns. Invoice, customer, date and amount are needed. A report grouped by customer works too. Dates are month/day/year. A due date or terms column is used when there is one, otherwise 30 days.</p>
       <div id="r-mine" role="status"></div>
     </section>
     <section aria-labelledby="h-p"><h2 id="h-p">2. The list from each customer's site</h2>

@@ -20,3 +20,10 @@ test('reads an Excel invoice list with a title, date cells and untidy amounts, a
 });
 test('Excel day numbers are read, other numbers are not', () => { assert.equal(day('46370'), '2026-12-14'); assert.equal(day('12345'), null); });
 test('refuses files it can\'t read, with a reason', async () => { const b = (s) => new Uint8Array(Buffer.from(s, 'latin1')); await assert.rejects(readFile('a', b('%PDF-1')), /PDF/); await assert.rejects(readFile('a', b('\xd0\xcf\x11')), /old .xls/); await assert.rejects(readFile('a', b('<html>')), /web page/); assert.throws(() => toText([[['a', 'b'], ['1', '2']]], headerScore, keepsColumn), /No line with column names/); });
+test('keeps the customer lines of a grouped report while other columns are left out', async () => {
+  const csv = 'Acme Cleaning LLC\nOpen Invoices\n\n,Date,Transaction Type,Num,Term,Due Date,Open Balance\nNorthside Grocers\n'
+    + ',11/02/2026,Invoice,2044,Net 60,01/01/2027,"2,415.50"\nTotal for Northside Grocers,,,,,,"2,415.50"\n';
+  const text = toText(await readFile('a.csv', new TextEncoder().encode(csv)), headerScore, keepsColumn); assert.ok(!/Invoice,/.test(text));
+  const { items, bad } = readMine(text); assert.deepEqual(bad, []);
+  assert.deepEqual(items.map((v) => [v.customer, v.number, v.amount, v.terms, v.due]), [['Northside Grocers', '2044', 241550, 60, '2027-01-01']]);
+});
