@@ -8,7 +8,7 @@ Status: second version, 24 December 2026.
 
 ## Use it
 
-Open `dist/invoice-finder.html` in a browser. Add your unpaid invoices, then the invoice list from each customer's site. Each can be an Excel file, a CSV file or a paste, and a report grouped by customer works too. A due date or terms column is used when there is one, otherwise 30 days. It needs no server and no account.
+Open [the live page](https://rajak73.github.io/invoice-finder/), or `dist/invoice-finder.html` from a clone, in a browser. Add your unpaid invoices, then the invoice list from each customer's site. Each can be an Excel file, a CSV file or a paste, and a report grouped by customer works too. A due date or terms column is used when there is one, otherwise 30 days. It needs no server and no account.
 
 Press "Copy this list" for an email, or "Save as CSV" for a spreadsheet. Press "Remember this week" at the end. Next week it shows what was fixed, what is new, and how long the rest has been stuck.
 
