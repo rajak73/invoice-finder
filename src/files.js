@@ -74,5 +74,10 @@ export function toText(sheets, score, keeps) {
   const cols = best.rows[0].map((h, i) => (keeps(h) ? i : -1)).filter((i) => i >= 0);
   // Excel can store 58.5 as 58.499999999999996.
   const tidy = (c) => (/^-?\d+\.\d{7,}$/.test(c) ? String(Number(Number(c).toFixed(6))) : c);
-  return best.rows.map((r) => cols.map((i) => quote(tidy(r[i] ?? ''))).join(',')).filter((l) => /[^,]/.test(l)).join('\n');
+  // A grouped report names the customer on a line of its own, often in a column with no name: keep that line.
+  const line = (r) => {
+    const own = cols.map((i) => quote(tidy(r[i] ?? ''))); const full = r.filter(Boolean);
+    return own.some(Boolean) || full.length !== 1 ? own.join(',') : quote(full[0]);
+  };
+  return best.rows.map(line).filter((l) => /[^,]/.test(l)).join('\n');
 }
