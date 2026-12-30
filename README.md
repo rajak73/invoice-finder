@@ -22,7 +22,7 @@ The lists themselves are gone when you close the page. The remembered part (invo
 
 When a site uses a status word the tool doesn't know, you can tell it once what the word means for that customer.
 
-It puts the largest amounts first and drafts a message to the customer for most of them.
+It sorts the list by how bad the problem is, worst first, then by amount, largest first. It drafts a message to the customer for most of them.
 
 ## What it does not do
 
@@ -33,7 +33,7 @@ It puts the largest amounts first and drafts a message to the customer for most 
 
 ## How well it finds mistakes
 
-`npm run simulate` makes up 600 firms with 80 invoices each and plants mistakes in them. At least 99.5% of each kind of planted mistake was flagged. At most 0.14% of good invoices were flagged by mistake. Real lists will be messier, so expect worse.
+`npm run simulate` makes up 600 firms with 80 invoices each and plants four kinds of mistake in them: invoices missing from the site, numbers with two digits swapped, invoices the site rejected, and amounts $10 lower on the site. At least 99.5% of each of these was flagged. At most 0.14% of good invoices were flagged by mistake. The other problems in the list above are not planted, so these numbers don't cover them. Real lists will be messier, so expect worse.
 
 ## Before a customer relies on it
 
